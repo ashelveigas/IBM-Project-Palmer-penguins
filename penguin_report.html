@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Palmer Penguins — Data Analysis Report</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+/* ── RESET ───────────────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.6;color:#1f2328;background:#eef1f5}
+
+/* ── APP SHELL ───────────────────────────────────────────────────────── */
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* TOP BAR */
+.topbar{flex-shrink:0;background:#1a3c5e;color:#fff;padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar-logo{font-size:1.3rem}
+.topbar-title{font-size:.98rem;font-weight:700;letter-spacing:.3px}
+.topbar-sub{font-size:.75rem;opacity:.65;margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:10px;font-size:.78rem;opacity:.75}
+.topbar-pill{background:rgba(255,255,255,.12);padding:3px 10px;border-radius:12px}
+
+/* THREE-COLUMN BODY */
+.body{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* ── LEFT PANEL — NAVIGATION (20%) ───────────────────────────────────── */
+.left-panel{width:20%;min-width:180px;max-width:260px;background:#162e47;color:#c8d8e8;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;flex-shrink:0}
+.nav-brand{padding:18px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.nav-brand .nb-label{font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:#6a8fa8;margin-bottom:6px}
+.nav-brand .nb-title{font-size:.88rem;font-weight:700;color:#e2edf5}
+
+/* KPI mini-cards in nav */
+.nav-kpis{padding:12px 10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;border-bottom:1px solid rgba(255,255,255,.08)}
+.nkpi{background:rgba(255,255,255,.07);border-radius:7px;padding:8px 6px;text-align:center}
+.nkpi .nv{font-size:1.3rem;font-weight:700;color:#7ec8e3}
+.nkpi .nl{font-size:.65rem;color:#7a9bb5;text-transform:uppercase;letter-spacing:.4px;margin-top:1px}
+
+/* Species legend chips */
+.nav-species{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.nav-species .ns-label{font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:#6a8fa8;margin-bottom:8px}
+.sp-chip{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;border-radius:5px;transition:background .15s}
+.sp-chip:hover{background:rgba(255,255,255,.06);padding-left:4px}
+.sp-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.sp-name{font-size:.8rem;font-weight:600;color:#d0e4f0}
+.sp-count{font-size:.72rem;color:#6a8fa8;margin-left:auto;padding-right:4px}
+
+/* Nav menu */
+.nav-menu{padding:10px 0;flex:1}
+.nav-section-label{font-size:.62rem;text-transform:uppercase;letter-spacing:1px;color:#4d7a9a;padding:10px 14px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 14px;cursor:pointer;color:#a8c4d8;font-size:.82rem;font-weight:500;border-left:3px solid transparent;transition:all .15s}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#e2edf5}
+.nav-item.active{background:rgba(59,130,212,.18);color:#7ec8e3;border-left-color:#3b82d4;font-weight:700}
+.nav-icon{font-size:.95rem;width:16px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:rgba(59,130,212,.35);color:#7ec8e3;font-size:.65rem;padding:1px 6px;border-radius:8px}
+
+/* Footer of left panel */
+.nav-footer{padding:12px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:.7rem;color:#4d7a9a;line-height:1.5}
+
+/* ── CENTER PANEL — CONTENT (60%) ────────────────────────────────────── */
+.center-panel{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 22px;min-width:0;background:#eef1f5}
+
+/* Story sections — only the active one shown */
+.story-section{display:none}
+.story-section.active{display:block}
+
+/* Section header */
+.sec-header{margin-bottom:18px}
+.sec-header h2{font-size:1.15rem;font-weight:700;color:#1a3c5e;display:flex;align-items:center;gap:8px}
+.sec-header p{font-size:.85rem;color:#57606a;margin-top:4px;line-height:1.5}
+.sec-num{background:#1a3c5e;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;flex-shrink:0}
+
+/* Chart cards */
+.chart-grid{display:grid;gap:14px;margin-bottom:14px}
+.g1{grid-template-columns:1fr}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.chart-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px}
+.chart-card h3{font-size:.78rem;font-weight:700;color:#57606a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.cbox{width:100%}
+.h260{height:260px}
+.h300{height:300px}
+.h340{height:340px}
+
+/* Insight box */
+.insight-box{background:linear-gradient(135deg,#f0f7ff 0%,#e8f4fd 100%);border:1px solid #c3ddf5;border-left:4px solid #3b82d4;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:.84rem;color:#1a3c5e}
+.insight-box strong{display:block;margin-bottom:3px;font-size:.87rem}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;font-size:.82rem}
+thead tr{background:#1a3c5e;color:#fff}
+th{padding:9px 12px;text-align:left;font-weight:600;font-size:.8rem}
+td{padding:8px 12px;border-top:1px solid #f0f0f0}
+tr:hover td{background:#f7f9fc}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.72rem;font-weight:600}
+.b-ok{background:#d1fae5;color:#065f46}
+.b-warn{background:#fef3c7;color:#92400e}
+.b-fixed{background:#dbeafe;color:#1e40af}
+.b-strong{background:#1a3c5e;color:#fff}
+.b-mod-pos{background:#dbeafe;color:#1e40af}
+.b-mod-neg{background:#fde8e8;color:#991b1b}
+.b-weak{background:#f3f4f6;color:#57606a}
+.mv-bar{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:3px;min-width:80px}
+.mv-fill{height:100%;background:#e45858;border-radius:4px}
+
+/* Nav prev/next */
+.sec-nav{display:flex;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid #e5e7eb}
+.sec-nav button{background:#1a3c5e;color:#fff;border:none;padding:8px 18px;border-radius:7px;cursor:pointer;font-size:.82rem;font-weight:600;display:flex;align-items:center;gap:6px;transition:background .15s}
+.sec-nav button:hover{background:#2a5580}
+.sec-nav button:disabled{background:#c8d4de;cursor:default}
+
+/* ── RIGHT PANEL — CONTROLS (20%) ────────────────────────────────────── */
+.right-panel{width:20%;min-width:180px;max-width:260px;background:#fff;border-left:1px solid #e5e7eb;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;flex-shrink:0}
+.rp-header{padding:14px 14px 10px;border-bottom:1px solid #e5e7eb;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#1a3c5e}
+
+/* Progress tracker */
+.rp-progress{padding:12px 14px;border-bottom:1px solid #e5e7eb}
+.rp-progress .rp-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:8px}
+.prog-step{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer}
+.prog-dot{width:22px;height:22px;border-radius:50%;border:2px solid #d0d7de;background:#fff;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#57606a;flex-shrink:0;transition:all .2s}
+.prog-step.done .prog-dot{background:#1a3c5e;border-color:#1a3c5e;color:#fff}
+.prog-step.current .prog-dot{background:#3b82d4;border-color:#3b82d4;color:#fff;box-shadow:0 0 0 3px rgba(59,130,212,.2)}
+.prog-text{font-size:.78rem;color:#57606a;font-weight:500}
+.prog-step.current .prog-text{color:#1a3c5e;font-weight:700}
+.prog-line{width:2px;height:10px;background:#e5e7eb;margin-left:10px}
+.prog-step.done + .prog-line{background:#1a3c5e}
+
+/* Quick stats panel */
+.rp-stats{padding:12px 14px;border-bottom:1px solid #e5e7eb}
+.rp-stats .rp-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:8px}
+.stat-row{display:flex;justify-content:space-between;padding:4px 0;font-size:.8rem;border-bottom:1px dotted #f0f0f0}
+.stat-row:last-child{border:none}
+.stat-key{color:#57606a}
+.stat-val{font-weight:700;color:#1a3c5e}
+
+/* Species filter */
+.rp-filter{padding:12px 14px;border-bottom:1px solid #e5e7eb}
+.rp-filter .rp-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:8px}
+.filter-chip{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:7px;cursor:pointer;margin-bottom:5px;border:1px solid #e5e7eb;transition:all .15s;font-size:.8rem;font-weight:600;color:#1f2328}
+.filter-chip:hover{background:#f7f9fc}
+.filter-chip.active-chip{border-color:var(--cc);background:var(--cbg)}
+.fc-dot{width:10px;height:10px;border-radius:50%;background:var(--cc);flex-shrink:0}
+.fc-bar{flex:1;height:5px;background:#e5e7eb;border-radius:3px;overflow:hidden}
+.fc-fill{height:100%;border-radius:3px;background:var(--cc)}
+
+/* Key findings list */
+.rp-findings{padding:12px 14px;flex:1}
+.rp-findings .rp-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:8px}
+.finding-item{padding:7px 0;border-bottom:1px dotted #f0f0f0;font-size:.78rem;color:#1f2328;line-height:1.45}
+.finding-item:last-child{border:none}
+.finding-item .fi-num{font-weight:700;color:#3b82d4;margin-right:4px}
+
+/* Right panel footer */
+.rp-footer{padding:10px 14px;border-top:1px solid #e5e7eb;font-size:.7rem;color:#9ca3af;text-align:center;line-height:1.5}
+
+/* ── ABOUT DATA — column legend badges ───────────────────────────────── */
+.col-legend{display:flex;align-items:center;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+.col-legend-item{display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;color:#1f2328}
+.ctype-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.ctype-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:10px;font-size:.72rem;font-weight:700;white-space:nowrap}
+.ctype-num{background:#e8f4fd;color:#1a6fa8;border:1px solid #b8d9f5}
+.ctype-cat{background:#fdf3e8;color:#9a4f10;border:1px solid #f5d7b2}
+.ctype-id{background:#f0eeff;color:#5a3ea8;border:1px solid #d0c5f8}
+.col-dict table thead tr{background:#2d4a62}
+.col-dict td.col-name{font-weight:700;font-size:.82rem}
+/* ── DATA PREVIEW TABLE ───────────────────────────────────────────────── */
+.data-preview-scroll{overflow-x:auto;overflow-y:auto;max-height:280px}
+.data-preview-scroll::-webkit-scrollbar{width:5px;height:5px}
+.data-preview-scroll::-webkit-scrollbar-thumb{background:#c8d4de;border-radius:3px}
+.dp-table{border-collapse:collapse;width:100%;font-size:.75rem;min-width:900px}
+.dp-table thead{position:sticky;top:0;z-index:2}
+.dp-table thead tr{background:#1a3c5e}
+.dp-table th{padding:7px 10px;color:#fff;font-weight:600;text-align:left;white-space:nowrap}
+.dp-table th.th-num{background:#1a5f8e}
+.dp-table th.th-cat{background:#8a4010}
+.dp-table th.th-id{background:#4a2a90}
+.dp-table td{padding:6px 10px;border-top:1px solid #f0f0f0;white-space:nowrap;color:#1f2328}
+.dp-table tr:nth-child(even) td{background:#f8fafc}
+.dp-table tr:hover td{background:#edf4ff}
+.dp-row-count{padding:6px 12px;font-size:.73rem;color:#57606a;background:#f7f8fa;border-top:1px solid #e5e7eb;text-align:right}
+
+/* ── Distribution tab buttons ─────────────────────────────────────────── */
+.ntab{background:#f0f4f8;border:1px solid #d0dce9;color:#57606a;padding:4px 11px;border-radius:16px;cursor:pointer;font-size:.75rem;font-weight:600;transition:all .15s;white-space:nowrap}
+.ntab:hover{background:#dce8f5;color:#1a3c5e}
+.ntab.active{background:#1a3c5e;color:#fff;border-color:#1a3c5e}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══════════════════ TOP BAR ══════════════════ -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">🐧</div>
+      <div>
+        <div class="topbar-title">Palmer Penguins — Data Analysis Report</div>
+        <div class="topbar-sub">Exploratory Data Analysis · Python + pandas · 3 Species · 3 Islands · Antarctica</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-pill">344 Records</span>
+      <span class="topbar-pill">19 Columns</span>
+      <span class="topbar-pill">Python · ECharts</span>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- ══════════════════ LEFT PANEL — NAVIGATION ══════════════════ -->
+    <div class="left-panel">
+      <div class="nav-brand">
+        <div class="nb-label">Dataset</div>
+        <div class="nb-title">PalmerStation LTER<br>Antarctica · 2007–2009</div>
+      </div>
+
+      <!-- Mini KPIs -->
+      <div class="nav-kpis">
+        <div class="nkpi"><div class="nv">344</div><div class="nl">Records</div></div>
+        <div class="nkpi"><div class="nv">3</div><div class="nl">Species</div></div>
+        <div class="nkpi"><div class="nv">3</div><div class="nl">Islands</div></div>
+        <div class="nkpi"><div class="nv">19</div><div class="nl">Columns</div></div>
+      </div>
+
+      <!-- Species chips -->
+      <div class="nav-species">
+        <div class="ns-label">Species</div>
+        <div class="sp-chip"><div class="sp-dot" style="background:#3b82d4"></div><div class="sp-name">Adelie</div><div class="sp-count">152</div></div>
+        <div class="sp-chip"><div class="sp-dot" style="background:#2da87c"></div><div class="sp-name">Gentoo</div><div class="sp-count">124</div></div>
+        <div class="sp-chip"><div class="sp-dot" style="background:#e06c3c"></div><div class="sp-name">Chinstrap</div><div class="sp-count">68</div></div>
+      </div>
+
+      <!-- Navigation menu -->
+      <div class="nav-menu">
+        <div class="nav-section-label">Story Chapters</div>
+        <div class="nav-item active" data-sec="0"><span class="nav-icon">🗂️</span>About Data</div>
+        <div class="nav-item" data-sec="1"><span class="nav-icon">📈</span>Data Distribution</div>
+        <div class="nav-item" data-sec="2"><span class="nav-icon">🧹</span>Data Cleaning</div>
+        <div class="nav-item" data-sec="3"><span class="nav-icon">🔗</span>Correlation</div>
+        <div class="nav-item" data-sec="4"><span class="nav-icon">📦</span>Body Mass</div>
+        <div class="nav-item" data-sec="5"><span class="nav-icon">🔵</span>Scatter Analysis</div>
+        <div class="nav-item" data-sec="6"><span class="nav-icon">👫</span>Sex Comparison</div>
+        <div class="nav-item" data-sec="7"><span class="nav-icon">🗺️</span>Islands</div>
+        <div class="nav-item" data-sec="8"><span class="nav-icon">💡</span>Key Findings</div>
+      </div>
+
+      <div class="nav-footer">
+        Analysis: Python · pandas · numpy<br>
+        Visualisation: Apache ECharts 5
+      </div>
+    </div>
+
+    <!-- ══════════════════ CENTER PANEL — CONTENT ══════════════════ -->
+    <div class="center-panel" id="centerPanel">
+
+      <!-- ── SEC 0: ABOUT DATA ── -->
+      <div class="story-section active" id="sec-0">
+
+        <div class="sec-header">
+          <h2><span class="sec-num">0</span>About the Data</h2>
+          <p>The <strong>Palmer Penguins</strong> dataset was collected at <strong>Palmer Station, Antarctica</strong> as part of the Long Term Ecological Research (LTER) program. It records morphological and biological measurements for <strong>344 individual penguins</strong> from three species — <em>Adelie</em>, <em>Chinstrap</em>, and <em>Gentoo</em> — observed across three islands (<em>Biscoe, Dream, Torgersen</em>) during three breeding seasons: <strong>2007–08, 2008–09, and 2009–10</strong>. Widely used for classification and EDA tasks as an accessible modern alternative to the Iris dataset.</p>
+        </div>
+
+        <!-- colour legend -->
+        <div class="col-legend">
+          <span style="font-size:.78rem;font-weight:600;color:#57606a;margin-right:4px">Column types:</span>
+          <span class="ctype-badge ctype-num">&#9679; Numerical</span>
+          <span class="ctype-badge ctype-cat">&#9679; Categorical</span>
+          <span class="ctype-badge ctype-id">&#9679; Identifier</span>
+        </div>
+
+        <!-- Column dictionary -->
+        <div class="chart-card col-dict" style="margin-bottom:14px">
+          <h3>Column Dictionary — All 19 Columns</h3>
+          <div class="tbl-wrap" style="margin:0">
+            <table>
+              <thead>
+                <tr><th style="width:26%">Column Name</th><th style="width:16%">Type</th><th>One-line Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="col-name">studyName</td><td><span class="ctype-badge ctype-id">Identifier</span></td><td>Study season code (PAL0708, PAL0809, PAL0910) identifying which breeding year the record belongs to.</td></tr>
+                <tr><td class="col-name">Sample Number</td><td><span class="ctype-badge ctype-id">Identifier</span></td><td>Sequential observation number within each species group per study season.</td></tr>
+                <tr><td class="col-name">Species</td><td><span class="ctype-badge ctype-cat">Categorical</span></td><td>Full species name — one of three: Adelie Penguin, Chinstrap Penguin, or Gentoo Penguin.</td></tr>
+                <tr><td class="col-name">Region</td><td><span class="ctype-badge ctype-cat">Categorical</span></td><td>Geographic region of observation — all 344 records fall within the Anvers area of Antarctica.</td></tr>
+                <tr><td class="col-name">Latitude</td><td><span class="ctype-badge ctype-num">Numerical</span></td><td>GPS latitude of the nesting site in decimal degrees (negative values indicate south of equator).</td></tr>
+                <tr><td class="col-name">Longitude</td><td><span class="ctype-badge ctype-num">Numerical</span></td><td>GPS longitude of the nesting site in decimal degrees (negative values indicate west of meridian).</td></tr>
+                <tr><td class="col-name">Island</td><td><span class="ctype-badge ctype-cat">Categorical</span></td><td>Island where the penguin was observed: Biscoe (168), Dream (124), or Torgersen (52).</td></tr>
+                <tr><td class="col-name">Stage</td><td><span class="ctype-badge ctype-cat">Categorical</span></td><td>Breeding stage at time of measurement — all records are "Adult, 1 Egg Stage" (single value).</td></tr>
+                <tr><td class="col-name">Individual ID</td><td><span class="ctype-badge ctype-id">Identifier</span></td><td>Unique nest/individual tag code used to track the same bird across multiple visits.</td></tr>
+                <tr><td class="col-name">Clutch Completion</td><td><span class="ctype-badge ctype-cat">Categorical</span></td><td>Whether the nest was observed with a full clutch of eggs at time of data collection (Yes / No).</td></tr>
+                <tr><td class="col-name">Date Egg</td><td><span class="ctype-badge ctype-cat">Categorical</span></td><td>Date the first egg was recorded in the nest — stored as MM/DD/YY text, ranges Nov–Dec each year.</td></tr>
+                <tr><td class="col-name">Culmen Length (mm)</td><td><span class="ctype-badge ctype-num">Numerical</span></td><td>Length of the dorsal ridge of the bill in mm — highest in Chinstrap (avg 48.8 mm), lowest in Adelie (38.8 mm).</td></tr>
+                <tr><td class="col-name">Culmen Depth (mm)</td><td><span class="ctype-badge ctype-num">Numerical</span></td><td>Height of the bill at its base in mm — a key separator: Gentoo is shallowest at avg 15.0 mm.</td></tr>
+                <tr><td class="col-name">Flipper Length (mm)</td><td><span class="ctype-badge ctype-num">Numerical</span></td><td>Total flipper (wing) length in mm — longest in Gentoo (avg 217 mm), shortest in Adelie (avg 190 mm).</td></tr>
+                <tr><td class="col-name">Body Mass (g)</td><td><span class="ctype-badge ctype-num">Numerical</span></td><td>Total body weight in grams — Gentoo average 5,076 g is 37% heavier than Adelie and Chinstrap (~3,700 g).</td></tr>
+                <tr><td class="col-name">Sex</td><td><span class="ctype-badge ctype-cat">Categorical</span></td><td>Biological sex from blood sample analysis: MALE (168) or FEMALE (165); 10 records unknown.</td></tr>
+                <tr><td class="col-name">Delta 15 N (o/oo)</td><td><span class="ctype-badge ctype-num">Numerical</span></td><td>Nitrogen-15 isotope ratio from blood — indicates trophic level; higher values suggest higher in food chain.</td></tr>
+                <tr><td class="col-name">Delta 13 C (o/oo)</td><td><span class="ctype-badge ctype-num">Numerical</span></td><td>Carbon-13 isotope ratio from blood — distinguishes foraging habitat; less negative = more inshore feeding.</td></tr>
+                <tr><td class="col-name">Comments</td><td><span class="ctype-badge ctype-cat">Categorical</span></td><td>Free-text field notes from researchers (e.g. blood not collected, nest incomplete). 84.3% empty.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Data preview -->
+        <div class="chart-card" style="padding:0;margin-bottom:14px">
+          <div style="padding:10px 14px 8px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <h3 style="margin:0;font-size:.78rem;font-weight:700;color:#57606a;text-transform:uppercase;letter-spacing:.5px">Data Preview — First 20 Rows of 344</h3>
+            <div style="display:flex;gap:6px;align-items:center;font-size:.7rem;flex-wrap:wrap">
+              <span style="color:#57606a">Header colours:</span>
+              <span class="ctype-badge ctype-num">Numerical</span>
+              <span class="ctype-badge ctype-cat">Categorical</span>
+              <span class="ctype-badge ctype-id">Identifier</span>
+            </div>
+          </div>
+          <div class="data-preview-scroll">
+            <table class="dp-table">
+              <thead>
+                <tr>
+                  <th class="th-id">studyName</th>
+                  <th class="th-id">Sample #</th>
+                  <th class="th-cat">Species</th>
+                  <th class="th-cat">Island</th>
+                  <th class="th-num">Latitude</th>
+                  <th class="th-num">Longitude</th>
+                  <th class="th-id">Individual ID</th>
+                  <th class="th-cat">Clutch</th>
+                  <th class="th-cat">Date Egg</th>
+                  <th class="th-num">Culmen L (mm)</th>
+                  <th class="th-num">Culmen D (mm)</th>
+                  <th class="th-num">Flipper (mm)</th>
+                  <th class="th-num">Body Mass (g)</th>
+                  <th class="th-cat">Sex</th>
+                  <th class="th-num">Δ15N</th>
+                  <th class="th-num">Δ13C</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>PAL0708</td><td>1</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N1A1</td><td>Yes</td><td>11/11/07</td><td>39.1</td><td>18.7</td><td>181</td><td>3750</td><td>MALE</td><td>—</td><td>—</td></tr>
+                <tr><td>PAL0708</td><td>2</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N1A2</td><td>Yes</td><td>11/11/07</td><td>39.5</td><td>17.4</td><td>186</td><td>3800</td><td>FEMALE</td><td>8.950</td><td>-24.695</td></tr>
+                <tr><td>PAL0708</td><td>3</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N2A1</td><td>Yes</td><td>11/16/07</td><td>40.3</td><td>18.0</td><td>195</td><td>3250</td><td>FEMALE</td><td>8.368</td><td>-25.333</td></tr>
+                <tr><td>PAL0708</td><td>4</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N2A2</td><td>Yes</td><td>11/16/07</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td></tr>
+                <tr><td>PAL0708</td><td>5</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N3A1</td><td>Yes</td><td>11/16/07</td><td>36.7</td><td>19.3</td><td>193</td><td>3450</td><td>FEMALE</td><td>8.767</td><td>-25.324</td></tr>
+                <tr><td>PAL0708</td><td>6</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N3A2</td><td>Yes</td><td>11/16/07</td><td>39.3</td><td>20.6</td><td>190</td><td>3650</td><td>MALE</td><td>8.665</td><td>-25.298</td></tr>
+                <tr><td>PAL0708</td><td>7</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N4A1</td><td>No</td><td>11/15/07</td><td>38.9</td><td>17.8</td><td>181</td><td>3625</td><td>FEMALE</td><td>9.187</td><td>-25.218</td></tr>
+                <tr><td>PAL0708</td><td>8</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N4A2</td><td>No</td><td>11/15/07</td><td>39.2</td><td>19.6</td><td>195</td><td>4675</td><td>MALE</td><td>9.461</td><td>-24.900</td></tr>
+                <tr><td>PAL0708</td><td>9</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N5A1</td><td>Yes</td><td>11/9/07</td><td>34.1</td><td>18.1</td><td>193</td><td>3475</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td></tr>
+                <tr><td>PAL0708</td><td>10</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N5A2</td><td>Yes</td><td>11/9/07</td><td>42.0</td><td>20.2</td><td>190</td><td>4250</td><td style="color:#c0392b;font-style:italic">—</td><td>9.134</td><td>-25.094</td></tr>
+                <tr><td>PAL0708</td><td>11</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N6A1</td><td>Yes</td><td>11/9/07</td><td>37.8</td><td>17.1</td><td>186</td><td>3300</td><td style="color:#c0392b;font-style:italic">—</td><td>8.632</td><td>-25.213</td></tr>
+                <tr><td>PAL0708</td><td>12</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N6A2</td><td>Yes</td><td>11/9/07</td><td>37.8</td><td>17.3</td><td>180</td><td>3700</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td></tr>
+                <tr><td>PAL0708</td><td>13</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N7A1</td><td>Yes</td><td>11/15/07</td><td>41.1</td><td>17.6</td><td>182</td><td>3200</td><td>FEMALE</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td></tr>
+                <tr><td>PAL0708</td><td>14</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N7A2</td><td>Yes</td><td>11/15/07</td><td>38.6</td><td>21.2</td><td>191</td><td>3800</td><td>MALE</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td></tr>
+                <tr><td>PAL0708</td><td>15</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N8A1</td><td>Yes</td><td>11/16/07</td><td>34.6</td><td>21.1</td><td>198</td><td>4400</td><td>MALE</td><td>8.556</td><td>-25.226</td></tr>
+                <tr><td>PAL0708</td><td>16</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N8A2</td><td>Yes</td><td>11/16/07</td><td>36.6</td><td>17.8</td><td>185</td><td>3700</td><td>FEMALE</td><td style="color:#c0392b;font-style:italic">—</td><td style="color:#c0392b;font-style:italic">—</td></tr>
+                <tr><td>PAL0708</td><td>17</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N9A1</td><td>Yes</td><td>11/12/07</td><td>38.7</td><td>19.0</td><td>195</td><td>3450</td><td>FEMALE</td><td>9.185</td><td>-25.067</td></tr>
+                <tr><td>PAL0708</td><td>18</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N9A2</td><td>Yes</td><td>11/12/07</td><td>42.5</td><td>20.7</td><td>197</td><td>4500</td><td>MALE</td><td>8.675</td><td>-25.140</td></tr>
+                <tr><td>PAL0708</td><td>19</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N10A1</td><td>Yes</td><td>11/16/07</td><td>34.4</td><td>18.4</td><td>184</td><td>3325</td><td>FEMALE</td><td>8.478</td><td>-25.233</td></tr>
+                <tr><td>PAL0708</td><td>20</td><td>Adelie</td><td>Torgersen</td><td>-64.767</td><td>-64.083</td><td>N10A2</td><td>Yes</td><td>11/16/07</td><td>46.0</td><td>21.5</td><td>194</td><td>4200</td><td>MALE</td><td>9.116</td><td>-24.772</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="dp-row-count">Showing 20 of 344 rows &nbsp;·&nbsp; 16 of 19 columns displayed &nbsp;·&nbsp; ← Scroll horizontally for all columns &nbsp;·&nbsp; ↕ Scroll vertically for more rows &nbsp;·&nbsp; <span style="color:#c0392b;font-style:italic">—</span> = missing value</div>
+        </div>
+
+        <div class="sec-nav">
+          <button disabled>← Previous</button>
+          <button onclick="goTo(1)">Distribution →</button>
+        </div>
+      </div>
+
+      <!-- ── SEC 1: DATA DISTRIBUTION ── -->
+      <div class="story-section" id="sec-1">
+        <div class="sec-header">
+          <h2><span class="sec-num">1</span>Data Distribution</h2>
+          <p>Understanding the shape of each column's distribution is the first real analytical step. We use <strong>histograms</strong> (shape &amp; frequency) and <strong>boxplots</strong> (spread, median, quartiles) for all 6 numerical columns, and <strong>frequency bar charts</strong> for all categorical columns.</p>
+        </div>
+
+        <div class="insight-box">
+          <strong>📌 Key distribution findings</strong>
+          Culmen Length is <em>bimodal</em> — two peaks reveal the species mix. Flipper Length shows a clear <em>trimodal</em> pattern reflecting 3 species clusters. Body Mass is <em>right-skewed</em> (skew = 0.47) driven by heavy Gentoo. Δ15N and Δ13C are both approximately normal. Sex is almost perfectly balanced (168M / 165F).
+        </div>
+
+        <!-- ── NUMERICAL: tab switcher ── -->
+        <div class="chart-card" style="margin-bottom:14px;padding-bottom:12px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+            <h3 style="margin:0">Numerical Columns — Histogram + Boxplot</h3>
+            <div id="numTabs" style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="ntab active" data-col="0">Culmen Length</button>
+              <button class="ntab" data-col="1">Culmen Depth</button>
+              <button class="ntab" data-col="2">Flipper Length</button>
+              <button class="ntab" data-col="3">Body Mass</button>
+              <button class="ntab" data-col="4">Delta 15N</button>
+              <button class="ntab" data-col="5">Delta 13C</button>
+            </div>
+          </div>
+          <!-- stat strip -->
+          <div id="distStatStrip" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:#f7f9fc;border-radius:7px;font-size:.78rem"></div>
+          <!-- chart row -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div>
+              <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:4px">Histogram (frequency distribution)</div>
+              <div id="ch_hist" style="width:100%;height:260px"></div>
+            </div>
+            <div>
+              <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:4px">Boxplot (spread &amp; quartiles)</div>
+              <div id="ch_box" style="width:100%;height:260px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── CATEGORICAL DISTRIBUTIONS ── -->
+        <div class="chart-card" style="margin-bottom:14px">
+          <h3>Categorical Columns — Frequency Distribution</h3>
+          <div class="chart-grid g3" style="margin-top:10px;margin-bottom:0">
+            <div>
+              <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:4px">Species</div>
+              <div id="ch_cat_species" style="width:100%;height:220px"></div>
+            </div>
+            <div>
+              <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:4px">Island</div>
+              <div id="ch_cat_island" style="width:100%;height:220px"></div>
+            </div>
+            <div>
+              <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:4px">Sex</div>
+              <div id="ch_cat_sex" style="width:100%;height:220px"></div>
+            </div>
+          </div>
+          <div class="chart-grid" style="grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;margin-bottom:0">
+            <div>
+              <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:4px">Clutch Completion</div>
+              <div id="ch_cat_clutch" style="width:100%;height:200px"></div>
+            </div>
+            <div>
+              <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:4px">Study Season</div>
+              <div id="ch_cat_study" style="width:100%;height:200px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-nav">
+          <button onclick="goTo(0)">← About Data</button>
+          <button onclick="goTo(2)">Data Cleaning →</button>
+        </div>
+      </div>
+
+      <!-- ── SEC 2: DATA CLEANING ── -->
+      <div class="story-section" id="sec-2">
+        <div class="sec-header">
+          <h2><span class="sec-num">2</span>Data Cleaning</h2>
+          <p>Python's <code>pandas</code> was used to run a full audit of the dataset — checking for duplicates, dirty values, missing data, outliers, encoding issues, and format inconsistencies. Every check was run before analysis. Results and actions are documented below.</p>
+        </div>
+
+        <!-- Overall verdict -->
+        <div class="insight-box" style="border-left-color:#2da87c;background:linear-gradient(135deg,#f0fdf6 0%,#e6faf2 100%);border-color:#a7f0d0">
+          <strong>✅ Overall Verdict — Dataset is largely clean and analysis-ready</strong>
+          6 of 7 checks passed with no action needed. Only <strong>1 value-level error</strong> was found and fixed (a "." in the Sex column). Missing values are minimal (&lt;1% for key measurements) and were retained as NaN — no imputation needed. No duplicates, no outliers, no format errors.
+        </div>
+
+        <!-- Summary scoreboard -->
+        <div class="chart-grid g3" style="margin-bottom:16px">
+          <div class="chart-card" style="text-align:center;padding:14px 10px">
+            <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:6px">Checks Run</div>
+            <div style="font-size:2.4rem;font-weight:800;color:#1a3c5e">7</div>
+            <div style="font-size:.75rem;color:#57606a">full audit categories</div>
+          </div>
+          <div class="chart-card" style="text-align:center;padding:14px 10px">
+            <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:6px">Issues Fixed</div>
+            <div style="font-size:2.4rem;font-weight:800;color:#e06c3c">1</div>
+            <div style="font-size:.75rem;color:#57606a">dirty "." → NaN in Sex</div>
+          </div>
+          <div class="chart-card" style="text-align:center;padding:14px 10px">
+            <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:6px">Rows After Cleaning</div>
+            <div style="font-size:2.4rem;font-weight:800;color:#2da87c">344</div>
+            <div style="font-size:.75rem;color:#57606a">all 344 rows retained</div>
+          </div>
+        </div>
+
+        <!-- Detailed check-by-check table -->
+        <div class="chart-card" style="margin-bottom:14px">
+          <h3>Full Audit — Check by Check</h3>
+          <div class="tbl-wrap" style="margin:0">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:4%">#</th>
+                  <th style="width:18%">Check</th>
+                  <th style="width:12%">Status</th>
+                  <th style="width:30%">Before Cleaning</th>
+                  <th style="width:36%">After / Action Taken</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td><strong>Duplicate Rows</strong></td>
+                  <td><span class="badge b-ok">✓ Clean</span></td>
+                  <td>0 full-row duplicates found across all 344 rows</td>
+                  <td>No action needed. All 344 rows are unique.</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td><strong>Dirty / Invalid Values</strong></td>
+                  <td><span class="badge b-fixed">⚑ Fixed</span></td>
+                  <td>Sex column had <strong>1 row</strong> with value <code>"."</code> — not a valid category (not MALE/FEMALE)</td>
+                  <td>Replaced <code>"."</code> with <code>NaN</code> using <code>df['Sex'].replace('.', np.nan)</code>. Sex now has: MALE 168, FEMALE 165, NaN 11.</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td><strong>Missing Values</strong></td>
+                  <td><span class="badge b-warn">⚠ Retained</span></td>
+                  <td>7 columns with nulls: Culmen L/D (2 each), Flipper (2), Body Mass (2), Sex (10→11 after fix), Δ15N (14), Δ13C (13), Comments (290)</td>
+                  <td>Missing values <strong>retained as NaN</strong>. Dropped row-wise per analysis using <code>dropna()</code>. No imputation — dataset too small to impute reliably without introducing bias.</td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td><strong>Outliers (IQR method)</strong></td>
+                  <td><span class="badge b-ok">✓ Clean</span></td>
+                  <td>IQR fences computed for all 6 numeric columns. Zero values fell outside [Q1 − 1.5×IQR, Q3 + 1.5×IQR]</td>
+                  <td>No outliers detected. All extreme values (e.g. Gentoo Body Mass 6,300 g) are within biological norms and confirmed by species group.</td>
+                </tr>
+                <tr>
+                  <td>5</td>
+                  <td><strong>Encoding / BOM</strong></td>
+                  <td><span class="badge b-ok">✓ Clean</span></td>
+                  <td>CSV had a UTF-8 BOM (Byte Order Mark) which causes the first column to appear as <code>ï»¿studyName</code> with wrong encoding</td>
+                  <td>Resolved at load time: <code>pd.read_csv(..., encoding='utf-8-sig')</code> strips BOM automatically. No data affected.</td>
+                </tr>
+                <tr>
+                  <td>6</td>
+                  <td><strong>Categorical Consistency</strong></td>
+                  <td><span class="badge b-ok">✓ Clean</span></td>
+                  <td>Checked all categorical columns (Species, Island, Stage, Region, Clutch Completion) for unexpected values or case inconsistencies</td>
+                  <td>All values are consistent. Stage is a single value ("Adult, 1 Egg Stage"). Region is single value ("Anvers"). No mixed case or spelling variants found.</td>
+                </tr>
+                <tr>
+                  <td>7</td>
+                  <td><strong>Date Format (Date Egg)</strong></td>
+                  <td><span class="badge b-ok">✓ Clean</span></td>
+                  <td>Date Egg stored as MM/DD/YY text strings. Checked all 344 values could be parsed with <code>pd.to_datetime(..., format='%m/%d/%y')</code></td>
+                  <td>0 unparseable values. All dates fall within expected Nov–Dec range. Kept as text for this analysis (not used as a numeric feature).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Missing values detail -->
+        <div class="chart-grid g2">
+          <div class="chart-card">
+            <h3>Missing Values — Column Detail</h3>
+            <div class="tbl-wrap" style="margin:0">
+              <table>
+                <thead><tr><th>Column</th><th>Missing</th><th>%</th><th>Bar</th><th>Verdict</th></tr></thead>
+                <tbody>
+                  <tr><td>Culmen Length (mm)</td><td>2</td><td>0.6%</td><td><div class="mv-bar"><div class="mv-fill" style="width:0.6%"></div></div></td><td><span class="badge b-ok">Retain NaN</span></td></tr>
+                  <tr><td>Culmen Depth (mm)</td><td>2</td><td>0.6%</td><td><div class="mv-bar"><div class="mv-fill" style="width:0.6%"></div></div></td><td><span class="badge b-ok">Retain NaN</span></td></tr>
+                  <tr><td>Flipper Length (mm)</td><td>2</td><td>0.6%</td><td><div class="mv-bar"><div class="mv-fill" style="width:0.6%"></div></div></td><td><span class="badge b-ok">Retain NaN</span></td></tr>
+                  <tr><td>Body Mass (g)</td><td>2</td><td>0.6%</td><td><div class="mv-bar"><div class="mv-fill" style="width:0.6%"></div></div></td><td><span class="badge b-ok">Retain NaN</span></td></tr>
+                  <tr><td>Sex</td><td>11</td><td>3.2%</td><td><div class="mv-bar"><div class="mv-fill" style="width:3.2%"></div></div></td><td><span class="badge b-warn">10 original + 1 fixed</span></td></tr>
+                  <tr><td>Delta 15 N (o/oo)</td><td>14</td><td>4.1%</td><td><div class="mv-bar"><div class="mv-fill" style="width:4.1%"></div></div></td><td><span class="badge b-warn">Retain NaN</span></td></tr>
+                  <tr><td>Delta 13 C (o/oo)</td><td>13</td><td>3.8%</td><td><div class="mv-bar"><div class="mv-fill" style="width:3.8%"></div></div></td><td><span class="badge b-warn">Retain NaN</span></td></tr>
+                  <tr><td>Comments</td><td>290</td><td>84.3%</td><td><div class="mv-bar"><div class="mv-fill" style="width:84.3%"></div></div></td><td><span class="badge b-warn">Expected — field notes</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Sex Column — Before &amp; After Fix</h3>
+            <div style="margin-bottom:10px;font-size:.8rem;color:#57606a">The only value-level error in the dataset: 1 row with <code style="background:#fef3e2;padding:1px 5px;border-radius:3px;color:#9a4f10">"."</code> in the Sex field — replaced with <code>NaN</code>.</div>
+            <div class="tbl-wrap" style="margin:0">
+              <table>
+                <thead><tr><th>Sex Value</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>MALE</strong></td><td>168</td><td>168</td><td style="color:#2da87c">No change</td></tr>
+                  <tr><td><strong>FEMALE</strong></td><td>165</td><td>165</td><td style="color:#2da87c">No change</td></tr>
+                  <tr><td><code style="color:#c0392b">"."</code> (dirty)</td><td>1</td><td>0</td><td style="color:#3b82d4">→ Converted to NaN</td></tr>
+                  <tr><td><strong>NaN (unknown)</strong></td><td>10</td><td>11</td><td style="color:#3b82d4">+1 (absorbed ".")</td></tr>
+                  <tr style="background:#f7f9fc"><td><strong>Total</strong></td><td><strong>344</strong></td><td><strong>344</strong></td><td style="color:#57606a">Row count unchanged</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="margin-top:10px;font-size:.78rem;color:#57606a;line-height:1.5">
+              <strong>Why not impute?</strong> With only 11 unknowns (3.2%), the analyst can either exclude them from sex-based analysis or flag them. Imputation risk of introducing bias outweighs the small gain.
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-nav">
+          <button onclick="goTo(1)">← Distribution</button>
+          <button onclick="goTo(3)">Correlation →</button>
+        </div>
+      </div>
+
+      <!-- ── SEC 3: CORRELATION ── -->
+      <div class="story-section" id="sec-3">
+        <div class="sec-header">
+          <h2><span class="sec-num">3</span>Data Correlation</h2>
+          <p>Pearson correlation measures how strongly two numerical columns move together. A value of <strong>+1</strong> means perfect positive relationship, <strong>−1</strong> perfect negative, and <strong>0</strong> means no linear relationship. All 15 pairwise combinations of the 6 numerical columns were computed using Python.</p>
+        </div>
+
+        <div class="insight-box">
+          <strong>📌 Key correlation findings</strong>
+          <strong>Flipper Length ↔ Body Mass</strong> is the strongest relationship (r = 0.871) — heavier penguins have longer flippers. <strong>Culmen Depth</strong> negatively correlates with Flipper Length (−0.584) and Body Mass (−0.472) — shallower bills on bigger birds (Gentoo effect). <strong>Culmen Depth ↔ Δ15N</strong> (r = 0.606) reflects foraging differences between species.
+        </div>
+
+        <!-- Correlation heatmap + strength legend side by side -->
+        <div class="chart-grid g2" style="margin-bottom:14px">
+          <div class="chart-card">
+            <h3>Correlation Heatmap — All 6 Numerical Columns</h3>
+            <div id="ch_corr_heatmap" style="width:100%;height:340px"></div>
+          </div>
+          <div class="chart-card">
+            <h3>Correlation Strength Guide</h3>
+            <div style="margin-bottom:12px;font-size:.8rem;color:#57606a">Pearson r ranges from −1 to +1. Colour intensity shows strength; sign shows direction.</div>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:.8rem"><div style="width:36px;height:18px;background:#1a3c5e;border-radius:3px"></div><strong>0.8 – 1.0</strong> Strong positive</div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:.8rem"><div style="width:36px;height:18px;background:#5b8fc9;border-radius:3px"></div><strong>0.4 – 0.8</strong> Moderate positive</div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:.8rem"><div style="width:36px;height:18px;background:#c8dff5;border-radius:3px"></div><strong>0.0 – 0.4</strong> Weak positive</div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:.8rem"><div style="width:36px;height:18px;background:#f5c8c8;border-radius:3px"></div><strong>−0.4 – 0.0</strong> Weak negative</div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:.8rem"><div style="width:36px;height:18px;background:#c94444;border-radius:3px"></div><strong>−0.8 – −0.4</strong> Moderate negative</div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:.8rem"><div style="width:36px;height:18px;background:#7a1a1a;border-radius:3px"></div><strong>−1.0 – −0.8</strong> Strong negative</div>
+            </div>
+            <div style="font-size:.78rem;color:#57606a;line-height:1.6"><strong>Note:</strong> The diagonal is always 1.0 (each column correlates perfectly with itself). The matrix is symmetric — upper and lower triangles mirror each other.</div>
+          </div>
+        </div>
+
+        <!-- All pairs ranked bar chart -->
+        <div class="chart-card" style="margin-bottom:14px">
+          <h3>All 15 Pairwise Correlations — Ranked by Absolute Strength</h3>
+          <div id="ch_corr_pairs" style="width:100%;height:320px"></div>
+        </div>
+
+        <!-- Pairwise table -->
+        <div class="chart-card" style="margin-bottom:14px">
+          <h3>Pairwise Correlation Table — All 15 Pairs</h3>
+          <div class="tbl-wrap" style="margin:0">
+            <table>
+              <thead><tr><th>Column A</th><th>Column B</th><th>r (Pearson)</th><th>R²</th><th>n</th><th>Direction</th><th>Strength</th><th>Interpretation</th></tr></thead>
+              <tbody>
+                <tr><td>Flipper Length</td><td>Body Mass</td><td><strong style="color:#1a3c5e">+0.871</strong></td><td>0.759</td><td>342</td><td>➕ Positive</td><td><span class="badge b-strong">Strong</span></td><td>Heavier penguins have significantly longer flippers — driven by Gentoo size.</td></tr>
+                <tr><td>Culmen Length</td><td>Flipper Length</td><td><strong style="color:#3b82d4">+0.656</strong></td><td>0.431</td><td>342</td><td>➕ Positive</td><td><span class="badge b-mod-pos">Moderate</span></td><td>Longer bills tend to come with longer flippers — both reflect overall body size.</td></tr>
+                <tr><td>Culmen Depth</td><td>Δ15N</td><td><strong style="color:#3b82d4">+0.606</strong></td><td>0.367</td><td>330</td><td>➕ Positive</td><td><span class="badge b-mod-pos">Moderate</span></td><td>Deeper-billed species (Adelie/Chinstrap) have higher nitrogen isotope ratios — reflecting diet.</td></tr>
+                <tr><td>Culmen Length</td><td>Body Mass</td><td><strong style="color:#3b82d4">+0.595</strong></td><td>0.354</td><td>342</td><td>➕ Positive</td><td><span class="badge b-mod-pos">Moderate</span></td><td>Longer bills correlate with heavier body — species-driven relationship.</td></tr>
+                <tr><td>Culmen Depth</td><td>Flipper Length</td><td><strong style="color:#c94444">−0.584</strong></td><td>0.341</td><td>342</td><td>➖ Negative</td><td><span class="badge b-mod-neg">Moderate</span></td><td>Deeper bills go with shorter flippers — Gentoo has shallow bill + longest flipper.</td></tr>
+                <tr><td>Δ15N</td><td>Δ13C</td><td><strong style="color:#3b82d4">+0.571</strong></td><td>0.326</td><td>330</td><td>➕ Positive</td><td><span class="badge b-mod-pos">Moderate</span></td><td>Both isotopes track foraging ecology — species that eat higher up the chain also feed inshore.</td></tr>
+                <tr><td>Body Mass</td><td>Δ15N</td><td><strong style="color:#c94444">−0.538</strong></td><td>0.289</td><td>330</td><td>➖ Negative</td><td><span class="badge b-mod-neg">Moderate</span></td><td>Heavier birds (Gentoo) have lower Δ15N — Gentoo feeds at a lower trophic level (krill).</td></tr>
+                <tr><td>Flipper Length</td><td>Δ15N</td><td><strong style="color:#c94444">−0.508</strong></td><td>0.258</td><td>330</td><td>➖ Negative</td><td><span class="badge b-mod-neg">Moderate</span></td><td>Longer-flippered birds (Gentoo) have lower nitrogen ratios — same foraging pattern.</td></tr>
+                <tr><td>Culmen Depth</td><td>Body Mass</td><td><strong style="color:#c94444">−0.472</strong></td><td>0.223</td><td>342</td><td>➖ Negative</td><td><span class="badge b-mod-neg">Moderate</span></td><td>Shallower-billed birds (Gentoo) are heavier — depth is inversely related to overall size here.</td></tr>
+                <tr><td>Culmen Depth</td><td>Δ13C</td><td><strong style="color:#3b82d4">+0.430</strong></td><td>0.185</td><td>331</td><td>➕ Positive</td><td><span class="badge b-mod-pos">Moderate</span></td><td>Deeper-billed species have less negative Δ13C — different carbon source / foraging habitat.</td></tr>
+                <tr><td>Flipper Length</td><td>Δ13C</td><td><strong style="color:#e06c3c">−0.376</strong></td><td>0.142</td><td>331</td><td>➖ Negative</td><td><span class="badge b-weak">Weak</span></td><td>Slight tendency — longer-flippered birds have more negative Δ13C (offshore foragers).</td></tr>
+                <tr><td>Body Mass</td><td>Δ13C</td><td><strong style="color:#e06c3c">−0.375</strong></td><td>0.140</td><td>331</td><td>➖ Negative</td><td><span class="badge b-weak">Weak</span></td><td>Heavier birds (Gentoo) have more negative Δ13C, consistent with offshore/deeper foraging.</td></tr>
+                <tr><td>Culmen Length</td><td>Culmen Depth</td><td><strong style="color:#e06c3c">−0.235</strong></td><td>0.055</td><td>342</td><td>➖ Negative</td><td><span class="badge b-weak">Weak</span></td><td>Weak negative — longer bills in Chinstrap/Gentoo pair with relatively shallower depth.</td></tr>
+                <tr><td>Culmen Length</td><td>Δ13C</td><td><strong style="color:#2da87c">+0.189</strong></td><td>0.036</td><td>331</td><td>➕ Positive</td><td><span class="badge b-weak">Weak</span></td><td>Very weak — longer bills very slightly associated with less negative carbon signatures.</td></tr>
+                <tr><td>Culmen Length</td><td>Δ15N</td><td><strong style="color:#e06c3c">−0.060</strong></td><td>0.004</td><td>330</td><td>➖ Negative</td><td><span class="badge b-weak">Negligible</span></td><td>Essentially no linear relationship between bill length and nitrogen isotope ratio.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Per-species correlation callout -->
+        <div class="chart-grid g2">
+          <div class="chart-card">
+            <h3>Per-Species: Flipper Length ↔ Body Mass</h3>
+            <div style="font-size:.8rem;color:#57606a;margin-bottom:10px">The overall r = 0.871 is partly a <em>Simpson's Paradox effect</em> — species group separation inflates the global correlation. Within each species the relationship is weaker but still positive.</div>
+            <div id="ch_corr_sp1" style="width:100%;height:220px"></div>
+          </div>
+          <div class="chart-card">
+            <h3>Per-Species: Culmen Length ↔ Culmen Depth</h3>
+            <div style="font-size:.8rem;color:#57606a;margin-bottom:10px">Global r = −0.235 (weak negative), but within each species the relationship is positive — another classic Simpson's Paradox case.</div>
+            <div id="ch_corr_sp2" style="width:100%;height:220px"></div>
+          </div>
+        </div>
+
+        <div class="sec-nav">
+          <button onclick="goTo(2)">← Data Cleaning</button>
+          <button onclick="goTo(4)">Body Mass →</button>
+        </div>
+      </div>
+
+      <!-- ── SEC 4: BODY MASS DISTRIBUTION ── -->
+      <div class="story-section" id="sec-4">
+        <div class="sec-header">
+          <h2><span class="sec-num">4</span>Body Mass Distribution</h2>
+          <p>Beyond means, we look at the full spread of body mass using boxplots — showing medians, quartiles, and outliers for each species.</p>
+        </div>
+        <div class="insight-box">
+          <strong>📌 Key takeaway</strong>
+          Gentoo's body mass distribution barely overlaps with Adelie and Chinstrap — they are clearly a heavier species. Adelie and Chinstrap overlap significantly, suggesting body mass alone cannot distinguish them. Gentoo also shows wider spread (more variance).
+        </div>
+        <div class="chart-grid g1">
+          <div class="chart-card"><h3>Body Mass Boxplot — All Three Species</h3><div id="ch_boxmass" class="cbox h340"></div></div>
+        </div>
+        <div class="chart-grid g3">
+          <div class="chart-card" style="text-align:center;padding:16px">
+            <h3>Adelie</h3>
+            <div style="font-size:1.5rem;font-weight:800;color:#3b82d4">3,701 g</div>
+            <div style="font-size:.78rem;color:#57606a;margin-top:4px">Mean · Range: 2,975–4,775</div>
+          </div>
+          <div class="chart-card" style="text-align:center;padding:16px">
+            <h3>Chinstrap</h3>
+            <div style="font-size:1.5rem;font-weight:800;color:#e06c3c">3,733 g</div>
+            <div style="font-size:.78rem;color:#57606a;margin-top:4px">Mean · Range: 2,700–4,800</div>
+          </div>
+          <div class="chart-card" style="text-align:center;padding:16px">
+            <h3>Gentoo</h3>
+            <div style="font-size:1.5rem;font-weight:800;color:#2da87c">5,076 g</div>
+            <div style="font-size:.78rem;color:#57606a;margin-top:4px">Mean · Range: 3,950–6,300</div>
+          </div>
+        </div>
+        <div class="sec-nav">
+          <button onclick="goTo(3)">← Species Compare</button>
+          <button onclick="goTo(5)">Scatter Analysis →</button>
+        </div>
+      </div>
+
+      <!-- ── SEC 5: SCATTER ANALYSIS ── -->
+      <div class="story-section" id="sec-5">
+        <div class="sec-header">
+          <h2><span class="sec-num">5</span>Scatter Analysis — Relationships</h2>
+          <p>Scatter plots reveal how measurements relate to each other and whether species form distinct clusters — key for machine learning classification.</p>
+        </div>
+        <div class="insight-box">
+          <strong>📌 Key takeaway</strong>
+          In the culmen scatter, three distinct clusters are visible — this plot alone can nearly separate all species visually. In the mass vs flipper plot, a strong linear trend (r = 0.87) confirms heavier penguins have longer flippers across all species.
+        </div>
+        <div class="chart-grid g1">
+          <div class="chart-card"><h3>Culmen Length vs Culmen Depth — Natural Species Clusters</h3><div id="ch_scatter1" class="cbox h300"></div></div>
+        </div>
+        <div class="chart-grid g1">
+          <div class="chart-card"><h3>Body Mass vs Flipper Length — Strong Positive Correlation (r = 0.87)</h3><div id="ch_scatter2" class="cbox h300"></div></div>
+        </div>
+        <div class="sec-nav">
+          <button onclick="goTo(4)">← Body Mass</button>
+          <button onclick="goTo(6)">Sex Comparison →</button>
+        </div>
+      </div>
+
+      <!-- ── SEC 6: SEX COMPARISON ── -->
+      <div class="story-section" id="sec-6">
+        <div class="sec-header">
+          <h2><span class="sec-num">6</span>Sex Comparison — Male vs Female</h2>
+          <p>Sexual dimorphism is consistent across all three species. Males are systematically heavier than females.</p>
+        </div>
+        <div class="insight-box">
+          <strong>📌 Key takeaway</strong>
+          Males outweigh females in every species. The gap is largest in Gentoo (+805 g). Adelie males average 4,043 g vs females at 3,369 g (+674 g). Chinstrap males average 3,939 g vs females at 3,527 g (+412 g). Sex is a strong predictor of body mass.
+        </div>
+        <div class="chart-grid g1">
+          <div class="chart-card"><h3>Average Body Mass — Male vs Female by Species</h3><div id="ch_sex_mass" class="cbox h300"></div></div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Species</th><th>Male Avg (g)</th><th>Female Avg (g)</th><th>Difference (g)</th><th>% Heavier</th></tr></thead>
+            <tbody>
+              <tr><td><strong style="color:#3b82d4">Adelie</strong></td><td>4,043</td><td>3,369</td><td>+674</td><td>+20.0%</td></tr>
+              <tr><td><strong style="color:#e06c3c">Chinstrap</strong></td><td>3,939</td><td>3,527</td><td>+412</td><td>+11.7%</td></tr>
+              <tr><td><strong style="color:#2da87c">Gentoo</strong></td><td>5,485</td><td>4,680</td><td>+805</td><td>+17.2%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sec-nav">
+          <button onclick="goTo(5)">← Scatter Analysis</button>
+          <button onclick="goTo(7)">Islands →</button>
+        </div>
+      </div>
+
+      <!-- ── SEC 7: ISLANDS ── -->
+      <div class="story-section" id="sec-7">
+        <div class="sec-header">
+          <h2><span class="sec-num">7</span>Species × Island Distribution</h2>
+          <p>Which species live on which islands? Island habitat is a defining ecological characteristic for these penguin populations.</p>
+        </div>
+        <div class="insight-box">
+          <strong>📌 Key takeaway</strong>
+          Chinstrap penguins are exclusively on Dream Island — a 100% island-species association. Gentoo are exclusively on Biscoe. Only Adelie penguins appear on all three islands, suggesting they are the most widespread species in this region.
+        </div>
+        <div class="chart-grid g1">
+          <div class="chart-card"><h3>Stacked Count by Species and Island</h3><div id="ch_heatmap" class="cbox h300"></div></div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Species</th><th>Biscoe</th><th>Dream</th><th>Torgersen</th><th>Total</th></tr></thead>
+            <tbody>
+              <tr><td><strong style="color:#3b82d4">Adelie</strong></td><td>44</td><td>56</td><td>52</td><td>152</td></tr>
+              <tr><td><strong style="color:#e06c3c">Chinstrap</strong></td><td>—</td><td>68</td><td>—</td><td>68</td></tr>
+              <tr><td><strong style="color:#2da87c">Gentoo</strong></td><td>124</td><td>—</td><td>—</td><td>124</td></tr>
+              <tr><td><strong>Total</strong></td><td>168</td><td>124</td><td>52</td><td>344</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sec-nav">
+          <button onclick="goTo(6)">← Sex Comparison</button>
+          <button onclick="goTo(8)">Key Findings →</button>
+        </div>
+      </div>
+
+      <!-- ── SEC 8: KEY FINDINGS ── -->
+      <div class="story-section" id="sec-8">
+        <div class="sec-header">
+          <h2><span class="sec-num">8</span>Key Findings &amp; Insights</h2>
+          <p>A consolidated summary of the most important analytical conclusions from this dataset — ready for reporting or presentation.</p>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Finding</th><th>Detail</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><strong>Dataset is clean</strong></td><td>Only 0.6% missing values in key numeric columns. Analysis-ready with no imputation needed.</td></tr>
+              <tr><td>2</td><td><strong>Gentoo are the heaviest</strong></td><td>Avg 5,076 g vs ~3,700 g for Adelie &amp; Chinstrap — a 37% heavier body mass.</td></tr>
+              <tr><td>3</td><td><strong>Gentoo have the longest flippers</strong></td><td>Avg 217 mm vs 190 mm (Adelie) and 196 mm (Chinstrap).</td></tr>
+              <tr><td>4</td><td><strong>Adelie have the deepest culmen</strong></td><td>Culmen depth avg 18.35 mm; Gentoo the shallowest at 14.98 mm — useful for classification.</td></tr>
+              <tr><td>5</td><td><strong>Chinstrap only on Dream Island</strong></td><td>All 68 Chinstrap penguins were found exclusively on Dream Island.</td></tr>
+              <tr><td>6</td><td><strong>Gentoo only on Biscoe Island</strong></td><td>All 124 Gentoo penguins were found exclusively on Biscoe Island.</td></tr>
+              <tr><td>7</td><td><strong>Males are heavier in all species</strong></td><td>Consistent sexual dimorphism: Gentoo +805 g, Adelie +674 g, Chinstrap +412 g.</td></tr>
+              <tr><td>8</td><td><strong>Flipper ↔ Body Mass: r = 0.87</strong></td><td>Strong positive correlation — flipper length is an excellent predictor of body mass.</td></tr>
+              <tr><td>9</td><td><strong>Culmen scatter separates species</strong></td><td>Plotting culmen length vs depth creates visually distinct species clusters — ideal for ML.</td></tr>
+              <tr><td>10</td><td><strong>Isotope signatures differ by species</strong></td><td>Chinstrap: higher Δ15N (9.36) and less negative Δ13C (-24.55) → different foraging habitat.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sec-nav">
+          <button onclick="goTo(7)">← Islands</button>
+          <button onclick="goTo(0)">↩ Back to Overview</button>
+        </div>
+      </div>
+
+    </div><!-- /center-panel -->
+
+    <!-- ══════════════════ RIGHT PANEL — CONTROLS ══════════════════ -->
+    <div class="right-panel">
+      <div class="rp-header">Student &amp; Project Info</div>
+
+      <!-- Student Details -->
+      <div class="rp-stats">
+        <div class="rp-label">Student Details</div>
+        <div class="stat-row"><span class="stat-key">Name</span><span class="stat-val" style="font-size:.75rem">Ashel Riya Veigas</span></div>
+        <div class="stat-row"><span class="stat-key">Roll No</span><span class="stat-val">26250120</span></div>
+        <div class="stat-row"><span class="stat-key">Branch</span><span class="stat-val">MCA</span></div>
+        <div class="stat-row"><span class="stat-key">Year</span><span class="stat-val">1st Year</span></div>
+        <div class="stat-row"><span class="stat-key">College</span><span class="stat-val" style="font-size:.7rem;line-height:1.3;text-align:right;max-width:140px">St Aloysius (Deemed to be University)</span></div>
+        <div class="stat-row"><span class="stat-key">Date</span><span class="stat-val">19/12/2026</span></div>
+      </div>
+
+      <!-- Project Details -->
+      <div class="rp-findings" style="border-bottom:1px solid #e5e7eb">
+        <div class="rp-label">Project Details</div>
+
+        <div style="padding:6px 0;border-bottom:1px dotted #f0f0f0">
+          <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-bottom:2px">Title</div>
+          <div style="font-size:.82rem;font-weight:700;color:#1a3c5e">Palmer Penguins</div>
+        </div>
+
+        <div style="padding:6px 0;border-bottom:1px dotted #f0f0f0">
+          <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-bottom:2px">Description</div>
+          <div style="font-size:.78rem;color:#1f2328;line-height:1.5">Exploratory Data Analysis of the Palmer Penguins dataset — covering 344 penguin observations across 3 species (Adelie, Chinstrap, Gentoo) and 3 islands in Antarctica. Analysis includes data cleaning, distribution, correlation, body mass comparison, scatter analysis, sex comparison, and island-level insights.</div>
+        </div>
+
+        <div style="padding:6px 0;border-bottom:1px dotted #f0f0f0">
+          <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-bottom:2px">Data Source</div>
+          <div style="font-size:.82rem;font-weight:600;color:#1a3c5e">Kaggle</div>
+        </div>
+
+        <div style="padding:6px 0">
+          <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-bottom:4px">Data Source Link</div>
+          <a href="https://www.kaggle.com/datasets/malanep/palmer-penguine" target="_blank" style="font-size:.75rem;color:#3b82d4;word-break:break-all;line-height:1.4;text-decoration:none">kaggle.com/datasets/<br>malanep/palmer-penguine</a>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div style="padding:12px 14px;border-bottom:1px solid #e5e7eb">
+        <div class="rp-label">Key Performance Indicators</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:4px">
+
+          <div style="background:#f0f6ff;border:1px solid #c3ddf5;border-radius:8px;padding:8px 6px;text-align:center">
+            <div style="font-size:1.25rem;font-weight:800;color:#1a3c5e">344</div>
+            <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-top:1px">Total Records</div>
+          </div>
+
+          <div style="background:#f0fdf6;border:1px solid #a7f0d0;border-radius:8px;padding:8px 6px;text-align:center">
+            <div style="font-size:1.25rem;font-weight:800;color:#065f46">3</div>
+            <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-top:1px">Species</div>
+          </div>
+
+          <div style="background:#fff7ed;border:1px solid #fcd9a0;border-radius:8px;padding:8px 6px;text-align:center">
+            <div style="font-size:1.25rem;font-weight:800;color:#9a4f10">3</div>
+            <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-top:1px">Islands</div>
+          </div>
+
+          <div style="background:#f5f0ff;border:1px solid #d0c5f8;border-radius:8px;padding:8px 6px;text-align:center">
+            <div style="font-size:1.25rem;font-weight:800;color:#5a3ea8">19</div>
+            <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-top:1px">Columns</div>
+          </div>
+
+          <div style="background:#f0f6ff;border:1px solid #c3ddf5;border-radius:8px;padding:8px 6px;text-align:center">
+            <div style="font-size:1.25rem;font-weight:800;color:#1a3c5e">0.87</div>
+            <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-top:1px">Top Corr. (r)</div>
+          </div>
+
+          <div style="background:#fdf3e8;border:1px solid #f5d7b2;border-radius:8px;padding:8px 6px;text-align:center">
+            <div style="font-size:1.25rem;font-weight:800;color:#9a4f10">&lt;1%</div>
+            <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-top:1px">Missing Data</div>
+          </div>
+
+          <div style="background:#f0fdf6;border:1px solid #a7f0d0;border-radius:8px;padding:8px 6px;text-align:center">
+            <div style="font-size:1.25rem;font-weight:800;color:#065f46">5076g</div>
+            <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-top:1px">Max Avg Mass</div>
+          </div>
+
+          <div style="background:#fff0f0;border:1px solid #f8c8c8;border-radius:8px;padding:8px 6px;text-align:center">
+            <div style="font-size:1.25rem;font-weight:800;color:#991b1b">37%</div>
+            <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-top:1px">Gentoo Heavier</div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="rp-footer">
+        Python · pandas · numpy<br>
+        Apache ECharts 5<br>
+        Made with IBM Bob
+      </div>
+    </div><!-- /right-panel -->
+
+  </div><!-- /body -->
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+//  DATA — from Python analysis
+// ═══════════════════════════════════════════════════════════════════════
+const SP = ['Adelie','Chinstrap','Gentoo'];
+
+function bxStats(arr){
+  const s=[...arr].sort((a,b)=>a-b);
+  const q=p=>{const i=(p/100)*(s.length-1);const lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo);};
+  return[s[0],q(25),q(50),q(75),s[s.length-1]];
+}
+
+// Body mass arrays
+const adelieMass=[3750,3800,3250,3450,3650,3625,4675,3475,4250,3300,3700,3200,3800,4400,3700,3450,4500,3325,4200,3400,3600,3800,3950,3800,3800,3550,3200,3150,3950,3250,3900,3300,3900,3325,4150,3950,3550,3300,4650,3150,3900,3100,4400,3000,4600,3425,2975,3450,4150,3500,4300,3450,4050,2900,3700,3550,3800,3050,4450,3600,3900,3300,3900,3700,3800,3200,3550,4100,3350,4700,3800,4200,3350,3400,3550,3800,3800,3700,3850,3800,2850,3750,3150,4400,3600,4050,3950,3800,4100,3350,3550,4300,3400,4450,3300,4300,3700,4350,2900,4100,3725,4725,3075,4250,2925,3550,3750,3900,3175,4775,3825,4600,3200,4275,3900,4075,2900,3775,3350,3325,3150,3500,3450,3875,3050,4000,3275,4300,3050,4000,3325,3500,3500,4300,3400,3475,3050,3725,3000,3650,3400,3475,3700,3175,3450,3650,4250,3475];
+const chinMass=[3500,3900,3650,3525,3725,3950,3250,3750,4150,3700,3800,3775,3700,4050,3575,4050,3300,3700,3450,4400,3600,3400,2900,3800,3300,4150,3400,3800,3700,4550,3200,4300,3350,4100,3600,3850,2700,4500,3950,4300,3550,3500,4100,3675,4450,3400,4300,3250,3675,3600,3325,3950,3600,4050,3350,3450,3250,4050,3800,3525,3400,3800,3950,3650,3775,4100,3775];
+const gentooMass=[4500,5700,4450,5700,5400,4550,4800,5200,4400,5150,4650,5550,4650,5850,4200,5850,4150,6300,4800,5350,5700,5000,4400,5050,5000,5100,4100,5650,4600,5550,5250,4700,5050,5050,6050,5150,5400,4950,5250,4350,5350,3950,5700,4300,4750,5550,4900,4200,5400,5300,4850,5300,4400,5000,4900,5050,4300,5000,4300,4600,5500,4100,4950,4850,4750,4600,5450,4400,5050,5000,4050,4750,4300,5050,5500,5000,5000,5650,4850,5200,4700,5100,5200,4400,5150,5000,5100,4650,4650,5600,5050,5050,5350,5100,4800,4800,5400,5000,5300,4800,5400,5700,4800,5050,4300,5250,4650,5500,5100,5500,5200,5250,4900,5450,5300,5700,4000,5300,5700,5400];
+
+// Scatter data
+const adelieSc1=[[39.1,18.7],[39.5,17.4],[40.3,18],[36.7,19.3],[39.3,20.6],[38.9,17.8],[39.2,19.6],[34.1,18.1],[42,20.2],[37.8,17.1],[37.8,17.3],[41.1,17.6],[38.6,21.2],[34.6,21.1],[36.6,17.8],[38.7,19],[42.5,20.7],[34.4,18.4],[46,21.5],[37.8,18.3],[37.7,18.7],[35.9,19.2],[38.2,18.1],[38.8,17.2],[35.3,18.9],[40.6,18.6],[40.5,17.9],[37.9,18.6],[40.5,18.9],[39.5,16.7],[37.2,18.1],[39.5,17.8],[40.9,18.9],[36.4,17],[39.2,21.1],[38.8,20],[42.2,18.5],[37.6,19.3],[39.8,19.1],[36.5,18],[40.8,18.4],[36,18.5],[44.1,19.7],[37,16.9],[39.6,18.8],[41.1,19],[37.5,18.9],[36,17.9],[42.3,21.2],[39.6,17.7],[40.1,18.9],[35,17.9],[42,19.5],[34.5,18.1],[41.4,18.6],[39,17.5],[40.6,18.8],[36.5,16.6],[37.6,19.1],[35.7,16.9],[41.3,21.1],[37.6,17],[41.1,18.2],[36.4,17.1],[41.6,18],[35.5,16.2],[41.1,19.1],[35.9,16.6],[41.8,19.4],[33.5,19],[39.7,18.4],[39.6,17.2],[45.8,18.9],[35.5,17.5],[42.8,18.5],[40.9,16.8],[37.2,19.4],[36.2,16.1],[42.1,19.1],[34.6,17.2],[42.9,17.6],[36.7,18.8],[35.1,19.4],[37.3,17.8],[41.3,20.3],[36.3,19.5],[36.9,18.6],[38.3,19.2],[38.9,18.8],[35.7,18],[41.1,18.1],[34,17.1],[39.6,18.1],[36.2,17.3],[40.8,18.9],[38.1,18.6],[40.3,18.5],[33.1,16.1],[43.2,18.5],[35,17.9],[41,20],[37.7,16],[37.8,20],[37.9,18.6],[38.6,17.2],[38.2,20],[38.1,17],[43.2,19],[38.1,16.5],[45.6,20.3],[39.7,17.7],[42.2,19.5],[39.6,20.7],[42.7,18.3],[38.6,17],[37.3,20.5],[35.7,17],[41.1,18.6],[36.2,17.2],[37.7,19.8],[40.2,17],[41.4,18.5],[35.2,15.9],[40.6,19],[38.8,17.6],[41.5,18.3],[39,17.1],[44.1,18],[38.5,17.9],[43.1,19.2],[36.8,18.5],[37.5,18.5],[38.1,17.6],[41.1,17.5],[35.6,17.5],[40.2,20.1],[37,16.5],[39.7,17.9],[40.2,17.1],[40.6,17.2],[32.1,15.5],[40.7,17],[37.3,16.8],[39,18.7],[39.2,18.6],[36.6,18.4],[36,17.8],[37.8,18.1],[36,17.1],[41.5,18.5]];
+const chinSc1=[[46.5,17.9],[50,19.5],[51.3,19.2],[45.4,18.7],[52.7,19.8],[45.2,17.8],[46.1,18.2],[51.3,18.2],[46,18.9],[51.3,19.9],[46.6,17.8],[51.7,20.3],[47,17.3],[52,18.1],[45.9,17.1],[50.5,19.6],[50.3,20],[58,17.8],[46.4,18.6],[49.2,18.2],[42.4,17.3],[48.5,17.5],[43.2,16.6],[50.6,19.4],[46.7,17.9],[52,19],[50.5,18.4],[49.5,19],[46.4,17.8],[52.8,20],[40.9,16.6],[54.2,20.8],[42.5,16.7],[51,18.8],[49.7,18.6],[47.5,16.8],[47.6,18.3],[52,20.7],[46.9,16.6],[53.5,19.9],[49,19.5],[46.2,17.5],[50.9,19.1],[45.5,17],[50.9,17.9],[50.8,18.5],[50.1,17.9],[49,19.6],[51.5,18.7],[49.8,17.3],[48.1,16.4],[51.4,19],[45.7,17.3],[50.7,19.7],[42.5,17.3],[52.2,18.8],[45.2,16.6],[49.3,19.9],[50.2,18.8],[45.6,19.4],[51.9,19.5],[46.8,16.5],[45.7,17],[55.8,19.8],[43.5,18.1],[49.6,18.2],[50.8,19],[50.2,18.7]];
+const gentooSc1=[[46.1,13.2],[50,16.3],[48.7,14.1],[50,15.2],[47.6,14.5],[46.5,13.5],[45.4,14.6],[46.7,15.3],[43.3,13.4],[46.8,15.4],[40.9,13.7],[49,16.1],[45.5,13.7],[48.4,14.6],[45.8,14.6],[49.3,15.7],[42,13.5],[49.2,15.2],[46.2,14.5],[48.7,15.1],[50.2,14.3],[45.1,14.5],[46.5,14.5],[46.3,15.8],[42.9,13.1],[46.1,15.1],[44.5,14.3],[47.8,15],[48.2,14.3],[50,15.3],[47.3,15.3],[42.8,14.2],[45.1,14.5],[59.6,17],[49.1,14.8],[48.4,16.3],[42.6,13.7],[44.4,17.3],[44,13.6],[48.7,15.7],[42.7,13.7],[49.6,16],[45.3,13.7],[49.6,15],[50.5,15.9],[43.6,13.9],[45.5,13.9],[50.5,15.9],[44.9,13.3],[45.2,15.8],[46.6,14.2],[48.5,14.1],[45.1,14.4],[50.1,15],[46.5,14.4],[45,15.4],[43.8,13.9],[45.5,15],[43.2,14.5],[50.5,15.9],[43.6,13.9],[45.5,13.9],[50.5,15.9],[44.9,13.3],[45.2,15.8],[46.6,14.2],[48.5,14.1]];
+
+const adelieSc2=[[3750,181],[3800,186],[3250,195],[3450,193],[3650,190],[3625,181],[4675,195],[3475,193],[4250,190],[3300,186],[3700,180],[3200,182],[3800,191],[4400,198],[3700,185],[3450,195],[4500,197],[3325,184],[4200,194],[3400,174],[3600,180],[3800,189],[3950,185],[3800,180],[3800,187],[3550,183],[3200,187],[3150,172],[3950,180],[3250,178],[3900,178],[3300,188],[3900,184],[3325,195],[4150,196],[3950,190],[3550,180],[3300,181],[4650,184],[3150,182],[3900,195],[3100,186],[4400,196],[3000,185],[4600,190],[3425,182],[2975,179],[3450,190],[4150,191]];
+const chinSc2=[[3500,192],[3900,196],[3650,193],[3525,188],[3725,197],[3950,198],[3250,178],[3750,197],[4150,195],[3700,193],[3800,194],[3775,194],[3700,185],[4050,201],[3575,190],[4050,201],[3300,197],[3700,181],[3450,190],[4400,195],[3600,181],[3400,191],[2900,187],[3800,193],[3300,195],[4150,197],[3400,200],[3800,200],[3700,191],[4550,205],[3200,187],[4300,201],[3350,187],[4100,203],[3600,195],[3850,195],[2700,192],[4500,205],[3950,210],[4300,205],[3550,196],[3500,196]];
+const gentooSc2=[[4500,211],[5700,230],[4450,210],[5700,218],[5400,215],[4550,210],[4800,211],[5200,219],[4400,209],[5150,215],[4650,214],[5550,216],[4650,214],[5850,213],[4200,210],[5850,217],[4150,210],[6300,221],[4800,209],[5350,222],[5700,218],[5000,215],[4400,213],[5050,215],[5000,215],[5100,215],[4100,216],[5650,215],[4600,210],[5550,220],[5250,222],[4700,209],[5050,207],[6050,230],[5150,220],[5400,220],[4950,213],[5250,219],[4350,208],[5350,208],[3950,208],[5700,225],[4300,210],[4750,216],[5550,222],[4900,217],[4200,210],[5400,220],[5300,215],[4850,210],[5300,220],[4400,210],[5000,225],[4900,217],[5050,220],[4300,208],[5000,220],[4300,208],[4600,216],[5500,222]];
+
+// ═══════════════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════════════════
+let currentSec = 0;
+const chartsInited = {};
+
+function goTo(n) {
+  // Hide current, show new
+  document.getElementById('sec-'+currentSec).classList.remove('active');
+  document.getElementById('sec-'+n).classList.add('active');
+
+  // Scroll center panel to top
+  document.getElementById('centerPanel').scrollTop = 0;
+
+  // Update nav items
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.toggle('active', parseInt(el.dataset.sec)===n);
+  });
+
+  // Update progress dots
+  document.querySelectorAll('.prog-step').forEach(el=>{
+    const s = parseInt(el.dataset.s);
+    el.classList.remove('current','done');
+    if(s===n) el.classList.add('current');
+    else if(s<n) el.classList.add('done');
+  });
+  document.querySelectorAll('.prog-line').forEach((el,i)=>{
+    el.style.background = i < n ? '#3b82d4' : '#e5e7eb';
+  });
+
+  currentSec = n;
+
+  // Init charts for this section lazily
+  setTimeout(()=>initChartsFor(n), 50);
+}
+
+// Nav item clicks
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click',()=>goTo(parseInt(el.dataset.sec)));
+});
+
+// Progress step clicks
+document.querySelectorAll('.prog-step').forEach(el=>{
+  el.addEventListener('click',()=>goTo(parseInt(el.dataset.s)));
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+//  CHART INITIALISATION — lazy per section
+// ═══════════════════════════════════════════════════════════════════════
+function initChartsFor(sec) {
+  if(chartsInited[sec]) return;
+  chartsInited[sec] = true;
+
+  if(sec===1) initSec1();
+  if(sec===3) initSec3();
+  if(sec===4) initSec4();
+  if(sec===5) initSec5();
+  if(sec===6) initSec6();
+  if(sec===7) initSec7();
+}
+
+// ── SEC 1 charts ──────────────────────────────────────────────────────
+// ── DISTRIBUTION DATA (from Python) ───────────────────────────────────────
+const DIST = {
+  cols: [
+    'Culmen Length (mm)',
+    'Culmen Depth (mm)',
+    'Flipper Length (mm)',
+    'Body Mass (g)',
+    'Delta 15 N (o/oo)',
+    'Delta 13 C (o/oo)'
+  ],
+  units: ['mm','mm','mm','g','o/oo','o/oo'],
+  histLabels: [
+    ['32.1–34.9','34.9–37.6','37.6–40.4','40.4–43.1','43.1–45.9','45.9–48.6','48.6–51.4','51.4–54.1','54.1–56.9','56.9–59.6'],
+    ['13.1–13.9','13.9–14.8','14.8–15.6','15.6–16.5','16.5–17.3','17.3–18.1','18.1–19.0','19.0–19.8','19.8–20.7','20.7–21.5'],
+    ['172–178','178–184','184–190','190–196','196–201','201–207','207–213','213–219','219–225','225–231'],
+    ['2700–3060','3060–3420','3420–3780','3780–4140','4140–4500','4500–4860','4860–5220','5220–5580','5580–5940','5940–6300'],
+    ['7.6–7.9','7.9–8.1','8.1–8.4','8.4–8.6','8.6–8.8','8.8–9.1','9.1–9.3','9.3–9.5','9.5–9.8','9.8–10.0'],
+    ['-27.0–-26.7','-26.7–-26.4','-26.4–-26.0','-26.0–-25.7','-25.7–-25.4','-25.4–-25.1','-25.1–-24.8','-24.8–-24.4','-24.4–-24.1','-24.1–-23.8']
+  ],
+  histCounts: [
+    [9,40,57,48,49,55,61,16,5,2],
+    [21,35,32,34,44,55,56,39,16,10],
+    [3,22,52,79,44,15,42,42,28,15],
+    [15,43,71,53,42,41,28,27,16,6],
+    [13,27,52,56,43,41,38,33,18,9],
+    [31,45,66,36,31,36,22,39,21,4]
+  ],
+  box: [
+    {min:32.1,q1:39.23,med:44.45,q3:48.5,max:59.6,mean:43.92,std:5.46,skew:0.053,n:342},
+    {min:13.1,q1:15.6, med:17.3, q3:18.7,max:21.5,mean:17.15,std:1.97,skew:-0.143,n:342},
+    {min:172, q1:190,  med:197,  q3:213, max:231, mean:200.92,std:14.06,skew:0.346,n:342},
+    {min:2700,q1:3550, med:4050, q3:4750,max:6300,mean:4201.75,std:801.95,skew:0.47,n:342},
+    {min:7.63,q1:8.3,  med:8.65, q3:9.17,max:10.03,mean:8.73,std:0.55,skew:0.239,n:330},
+    {min:-27.02,q1:-26.32,med:-25.83,q3:-25.06,max:-23.79,mean:-25.69,std:0.79,skew:0.338,n:331}
+  ],
+  shapes: [
+    'Bimodal — two peaks (Adelie ~39mm and Chinstrap/Gentoo ~48mm). Reveals species mixture.',
+    'Slight left-skew. Gentoo cluster at 13–15mm creates a second peak on the left.',
+    'Trimodal — three species create distinct peaks at ~190mm, ~196mm, and ~215mm.',
+    'Right-skewed (skew=0.47). Long right tail from heavy Gentoo penguins (avg 5,076g).',
+    'Approximately normal (skew=0.24). Bell-shaped, slight right skew.',
+    'Roughly bimodal — Gentoo forages differently, shifting Δ13C toward more negative values.'
+  ]
+};
+
+let currentDistCol = 0;
+let histChart = null, boxChart = null;
+
+function initSec1() {
+  // tab click
+  document.querySelectorAll('.ntab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      currentDistCol = parseInt(btn.dataset.col);
+      renderDistCharts(currentDistCol);
+    });
+  });
+  renderDistCharts(0);
+
+  // Categorical charts
+  simpleCatBar('ch_cat_species',['Adelie','Gentoo','Chinstrap'],[152,124,68],['#3b82d4','#2da87c','#e06c3c']);
+  simpleCatBar('ch_cat_island', ['Biscoe','Dream','Torgersen'],[168,124,52], ['#7c5cd8','#f59e0b','#06b6d4']);
+  simpleCatBar('ch_cat_sex',    ['MALE','FEMALE','NaN'],[168,165,11],        ['#3b82d4','#e06c3c','#aaaaaa']);
+  simpleCatBar('ch_cat_clutch', ['Yes','No'],[308,36],                       ['#2da87c','#e45858']);
+  simpleCatBar('ch_cat_study',  ['PAL0910','PAL0809','PAL0708'],[120,114,110],['#7c5cd8','#3b82d4','#06b6d4']);
+}
+
+function renderDistCharts(i) {
+  const labels = DIST.histLabels[i];
+  const counts = DIST.histCounts[i];
+  const b = DIST.box[i];
+  const unit = DIST.units[i];
+  const col  = DIST.cols[i];
+
+  // stat strip
+  document.getElementById('distStatStrip').innerHTML =
+    `<span style="color:#57606a">n=<b>${b.n}</b></span>` +
+    `<span>Min <b>${b.min}</b></span>` +
+    `<span>Q1 <b>${b.q1}</b></span>` +
+    `<span>Median <b>${b.med}</b></span>` +
+    `<span>Mean <b>${b.mean}</b></span>` +
+    `<span>Q3 <b>${b.q3}</b></span>` +
+    `<span>Max <b>${b.max}</b></span>` +
+    `<span>Std <b>${b.std}</b></span>` +
+    `<span style="color:#3b82d4">Skew <b>${b.skew}</b></span>` +
+    `<span style="color:#57606a;font-style:italic;flex:1;min-width:200px">${DIST.shapes[i]}</span>`;
+
+  // histogram
+  if(!histChart) histChart = echarts.init(document.getElementById('ch_hist'));
+  histChart.setOption({
+    tooltip:{trigger:'axis',formatter:p=>`${p[0].name}<br>Count: <b>${p[0].value}</b>`},
+    grid:{top:14,bottom:52,left:40,right:10},
+    xAxis:{type:'category',data:labels,axisLabel:{rotate:35,fontSize:10}},
+    yAxis:{type:'value',name:'Count',nameTextStyle:{fontSize:10}},
+    series:[{
+      type:'bar',data:counts,barWidth:'85%',
+      itemStyle:{color:(p)=>{
+        // gradient blue based on count rank
+        const max=Math.max(...counts);
+        const alpha=0.3+0.7*(p.value/max);
+        return `rgba(59,130,212,${alpha.toFixed(2)})`;
+      },borderRadius:[3,3,0,0]},
+      emphasis:{itemStyle:{color:'#1a3c5e'}},
+      label:{show:false}
+    }]
+  },{replaceMerge:['series']});
+
+  // boxplot — horizontal single-box display
+  if(!boxChart) boxChart = echarts.init(document.getElementById('ch_box'));
+  boxChart.setOption({
+    tooltip:{formatter:()=>`<b>${col}</b><br>Min: ${b.min} ${unit}<br>Q1: ${b.q1}<br>Median: ${b.med}<br>Mean: ${b.mean}<br>Q3: ${b.q3}<br>Max: ${b.max}<br>Std Dev: ${b.std}`},
+    grid:{top:30,bottom:40,left:60,right:20},
+    xAxis:{type:'category',data:[col.replace(' (mm)','').replace(' (g)','').replace(' (o/oo)','')],axisLabel:{fontSize:11}},
+    yAxis:{type:'value',name:unit,nameTextStyle:{fontSize:10}},
+    series:[
+      {
+        type:'boxplot',
+        data:[[b.min,b.q1,b.med,b.q3,b.max]],
+        itemStyle:{color:'rgba(59,130,212,0.25)',borderColor:'#1a3c5e',borderWidth:2},
+        boxWidth:['40%','60%']
+      },
+      {
+        // mean marker
+        type:'scatter',
+        data:[[0,b.mean]],
+        symbolSize:10,
+        itemStyle:{color:'#e06c3c'},
+        label:{show:true,position:'right',formatter:`Mean\n${b.mean}`,fontSize:10,color:'#e06c3c'}
+      }
+    ]
+  },{replaceMerge:['series']});
+}
+
+function simpleCatBar(id, labels, values, colors) {
+  echarts.init(document.getElementById(id)).setOption({
+    tooltip:{trigger:'axis',formatter:p=>`${p[0].name}: <b>${p[0].value}</b> (${(p[0].value/344*100).toFixed(1)}%)`},
+    grid:{top:10,bottom:48,left:40,right:10},
+    xAxis:{type:'category',data:labels,axisLabel:{fontSize:11,rotate:labels.length>3?20:0}},
+    yAxis:{type:'value',name:'Count',nameTextStyle:{fontSize:10}},
+    series:[{
+      type:'bar',barWidth:'55%',
+      data:labels.map((l,i)=>({value:values[i],itemStyle:{color:colors[i]||'#3b82d4',borderRadius:[4,4,0,0]}})),
+      label:{show:true,position:'top',fontSize:11,fontWeight:'bold'}
+    }]
+  });
+}
+
+// ── SEC 3 charts ──────────────────────────────────────────────────────
+function initSec3(){
+  const SH = ['Culmen L','Culmen D','Flipper L','Body Mass','Δ15N','Δ13C'];
+  // Full 6×6 correlation matrix from Python
+  const MAT = [
+    [ 1.000, -0.235,  0.656,  0.595, -0.060,  0.189],
+    [-0.235,  1.000, -0.584, -0.472,  0.606,  0.430],
+    [ 0.656, -0.584,  1.000,  0.871, -0.508, -0.376],
+    [ 0.595, -0.472,  0.871,  1.000, -0.538, -0.375],
+    [-0.060,  0.606, -0.508, -0.538,  1.000,  0.571],
+    [ 0.189,  0.430, -0.376, -0.375,  0.571,  1.000]
+  ];
+
+  // ── Heatmap ──────────────────────────────────────────────────────────
+  const heatData = [];
+  for(let r=0;r<6;r++) for(let c=0;c<6;c++) heatData.push([c,5-r, MAT[r][c]]);
+
+  echarts.init(document.getElementById('ch_corr_heatmap')).setOption({
+    tooltip:{formatter:p=>`<b>${SH[p.data[0]]}</b> vs <b>${SH[5-p.data[1]]}</b><br>r = <b>${p.data[2]}</b>`},
+    grid:{top:10,bottom:60,left:70,right:10},
+    xAxis:{type:'category',data:SH,axisLabel:{fontSize:11,rotate:25}},
+    yAxis:{type:'category',data:[...SH].reverse(),axisLabel:{fontSize:11}},
+    visualMap:{min:-1,max:1,calculable:false,show:false,
+      inRange:{color:['#7a1a1a','#c94444','#f5c8c8','#ffffff','#c8dff5','#5b8fc9','#1a3c5e']}},
+    series:[{
+      type:'heatmap',data:heatData,
+      label:{show:true,formatter:p=>p.data[2]===1?'1':p.data[2].toFixed(2),fontSize:10,fontWeight:'bold',
+             color:p=>Math.abs(p.data[2])>0.5?'#fff':'#1f2328'},
+      emphasis:{itemStyle:{shadowBlur:6,shadowColor:'rgba(0,0,0,.3)'}}
+    }]
+  });
+
+  // ── All pairs ranked horizontal bar ──────────────────────────────────
+  const pairsData = [
+    {pair:'Flipper L ↔ Body Mass',   r:  0.871, pos:true},
+    {pair:'Culmen L ↔ Flipper L',    r:  0.656, pos:true},
+    {pair:'Culmen D ↔ Δ15N',         r:  0.606, pos:true},
+    {pair:'Culmen L ↔ Body Mass',    r:  0.595, pos:true},
+    {pair:'Culmen D ↔ Flipper L',    r: -0.584, pos:false},
+    {pair:'Δ15N ↔ Δ13C',             r:  0.571, pos:true},
+    {pair:'Body Mass ↔ Δ15N',        r: -0.538, pos:false},
+    {pair:'Flipper L ↔ Δ15N',        r: -0.508, pos:false},
+    {pair:'Culmen D ↔ Body Mass',    r: -0.472, pos:false},
+    {pair:'Culmen D ↔ Δ13C',         r:  0.430, pos:true},
+    {pair:'Flipper L ↔ Δ13C',        r: -0.376, pos:false},
+    {pair:'Body Mass ↔ Δ13C',        r: -0.375, pos:false},
+    {pair:'Culmen L ↔ Culmen D',     r: -0.235, pos:false},
+    {pair:'Culmen L ↔ Δ13C',         r:  0.189, pos:true},
+    {pair:'Culmen L ↔ Δ15N',         r: -0.060, pos:false}
+  ];
+  // Sort by r value for display
+  const sorted = [...pairsData].sort((a,b)=>a.r-b.r);
+
+  echarts.init(document.getElementById('ch_corr_pairs')).setOption({
+    tooltip:{formatter:p=>`<b>${p.name}</b><br>r = <b>${p.value}</b>`},
+    grid:{top:10,bottom:10,left:170,right:60},
+    xAxis:{type:'value',min:-1,max:1,
+      axisLine:{show:true},splitLine:{lineStyle:{type:'dashed',color:'#e5e7eb'}},
+      axisLabel:{formatter:v=>v.toFixed(1)}},
+    yAxis:{type:'category',data:sorted.map(d=>d.pair),axisLabel:{fontSize:10.5}},
+    series:[{
+      type:'bar',barWidth:'55%',
+      data:sorted.map(d=>({
+        value:d.r,
+        itemStyle:{
+          color: d.r>=0.7?'#1a3c5e': d.r>=0.4?'#5b8fc9': d.r>=0?'#a8cfee':
+                 d.r>=-0.4?'#f5a0a0': d.r>=-0.7?'#c94444':'#7a1a1a',
+          borderRadius: d.r>=0?[0,4,4,0]:[4,0,0,4]
+        },
+        label:{show:true,position:d.r>=0?'right':'left',
+               formatter:v=>v.value.toFixed(3),fontSize:10,fontWeight:'bold',
+               color:'#1f2328'}
+      }))
+    }],
+    markLine:{data:[{xAxis:0,lineStyle:{color:'#1a3c5e',width:1.5}}]}
+  });
+
+  // ── Per-species grouped bar: Flipper↔Mass correlation ─────────────────
+  echarts.init(document.getElementById('ch_corr_sp1')).setOption({
+    tooltip:{trigger:'axis'},
+    grid:{top:14,bottom:30,left:50,right:10},
+    xAxis:{type:'category',data:['Adelie','Chinstrap','Gentoo']},
+    yAxis:{type:'value',name:'r',min:0,max:1},
+    series:[{
+      type:'bar',barWidth:'45%',
+      data:[
+        {value:0.468,itemStyle:{color:'#3b82d4',borderRadius:[4,4,0,0]}},
+        {value:0.642,itemStyle:{color:'#e06c3c',borderRadius:[4,4,0,0]}},
+        {value:0.703,itemStyle:{color:'#2da87c',borderRadius:[4,4,0,0]}}
+      ],
+      label:{show:true,position:'top',formatter:v=>v.value.toFixed(3),fontSize:10}
+    },{
+      // global line
+      type:'line',data:[[0,0.871],[1,0.871],[2,0.871]],
+      lineStyle:{type:'dashed',color:'#57606a',width:1.5},
+      symbol:'none',
+      tooltip:{formatter:()=>'Global r = 0.871'}
+    }]
+  });
+
+  // ── Per-species grouped bar: Culmen Length↔Depth correlation ──────────
+  echarts.init(document.getElementById('ch_corr_sp2')).setOption({
+    tooltip:{trigger:'axis'},
+    grid:{top:14,bottom:30,left:50,right:10},
+    xAxis:{type:'category',data:['Adelie','Chinstrap','Gentoo']},
+    yAxis:{type:'value',name:'r',min:-0.5,max:1},
+    series:[{
+      type:'bar',barWidth:'45%',
+      data:[
+        {value:0.392,itemStyle:{color:'#3b82d4',borderRadius:[4,4,0,0]}},
+        {value:0.654,itemStyle:{color:'#e06c3c',borderRadius:[4,4,0,0]}},
+        {value:0.643,itemStyle:{color:'#2da87c',borderRadius:[4,4,0,0]}}
+      ],
+      label:{show:true,position:'top',formatter:v=>v.value.toFixed(3),fontSize:10}
+    },{
+      // global line (negative!)
+      type:'line',data:[[0,-0.235],[1,-0.235],[2,-0.235]],
+      lineStyle:{type:'dashed',color:'#c94444',width:1.5},
+      symbol:'none',
+      tooltip:{formatter:()=>'Global r = −0.235'}
+    }]
+  });
+}
+
+// ── SEC 4 charts ──────────────────────────────────────────────────────
+function initSec4(){
+  const bxA=bxStats(adelieMass),bxC=bxStats(chinMass),bxG=bxStats(gentooMass);
+  echarts.init(document.getElementById('ch_boxmass')).setOption({
+    tooltip:{trigger:'item',formatter:p=>{
+      if(p.seriesType==='boxplot'){const d=p.data;return`<b>${p.name}</b><br>Max:${d[5]}<br>Q3:${d[4]}<br>Median:${d[3]}<br>Q1:${d[2]}<br>Min:${d[1]}`;}
+      return p.name+':'+p.data;
+    }},
+    grid:{top:20,bottom:40,left:60,right:20},
+    xAxis:{type:'category',data:['Adelie','Chinstrap','Gentoo'],axisLabel:{fontWeight:'bold'}},
+    yAxis:{type:'value',name:'Body Mass (g)',nameLocation:'middle',nameGap:45},
+    series:[{type:'boxplot',colorBy:'data',data:[
+      {value:bxA,itemStyle:{color:'rgba(59,130,212,.25)',borderColor:'#3b82d4',borderWidth:2}},
+      {value:bxC,itemStyle:{color:'rgba(224,108,60,.25)',borderColor:'#e06c3c',borderWidth:2}},
+      {value:bxG,itemStyle:{color:'rgba(45,168,124,.25)',borderColor:'#2da87c',borderWidth:2}}
+    ]}]
+  });
+}
+
+// ── SEC 5 charts ──────────────────────────────────────────────────────
+function initSec5(){
+  echarts.init(document.getElementById('ch_scatter1')).setOption({
+    tooltip:{trigger:'item',formatter:p=>`<b>${p.seriesName}</b><br>Length:${p.data[0]}mm Depth:${p.data[1]}mm`},
+    legend:{top:4,data:SP,textStyle:{fontSize:11}},
+    grid:{top:36,bottom:36,left:52,right:12},
+    xAxis:{name:'Culmen Length (mm)',nameLocation:'middle',nameGap:26},
+    yAxis:{name:'Culmen Depth (mm)',nameLocation:'middle',nameGap:38},
+    series:[
+      {name:'Adelie',   type:'scatter',data:adelieSc1,symbolSize:6,itemStyle:{color:'rgba(59,130,212,.7)'}},
+      {name:'Chinstrap',type:'scatter',data:chinSc1,  symbolSize:6,itemStyle:{color:'rgba(224,108,60,.7)'}},
+      {name:'Gentoo',   type:'scatter',data:gentooSc1,symbolSize:6,itemStyle:{color:'rgba(45,168,124,.7)'}}
+    ]
+  });
+  echarts.init(document.getElementById('ch_scatter2')).setOption({
+    tooltip:{trigger:'item',formatter:p=>`<b>${p.seriesName}</b><br>Mass:${p.data[0]}g Flipper:${p.data[1]}mm`},
+    legend:{top:4,data:SP,textStyle:{fontSize:11}},
+    grid:{top:36,bottom:36,left:60,right:12},
+    xAxis:{name:'Body Mass (g)',nameLocation:'middle',nameGap:26},
+    yAxis:{name:'Flipper Length (mm)',nameLocation:'middle',nameGap:42},
+    series:[
+      {name:'Adelie',   type:'scatter',data:adelieSc2,symbolSize:6,itemStyle:{color:'rgba(59,130,212,.7)'}},
+      {name:'Chinstrap',type:'scatter',data:chinSc2,  symbolSize:6,itemStyle:{color:'rgba(224,108,60,.7)'}},
+      {name:'Gentoo',   type:'scatter',data:gentooSc2,symbolSize:6,itemStyle:{color:'rgba(45,168,124,.7)'}}
+    ]
+  });
+}
+
+// ── SEC 6 charts ──────────────────────────────────────────────────────
+function initSec6(){
+  echarts.init(document.getElementById('ch_sex_mass')).setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    legend:{data:['MALE','FEMALE'],top:4},
+    grid:{top:36,bottom:30,left:62,right:12},
+    xAxis:{type:'category',data:SP},
+    yAxis:{type:'value',name:'Avg Body Mass (g)',min:3000},
+    series:[
+      {name:'MALE',  type:'bar',data:[4043.49,3938.97,5484.84],itemStyle:{color:'#3b82d4',borderRadius:[4,4,0,0]},label:{show:true,position:'top',formatter:v=>v.value.toFixed(0)}},
+      {name:'FEMALE',type:'bar',data:[3368.84,3527.21,4679.74],itemStyle:{color:'#e06c3c',borderRadius:[4,4,0,0]},label:{show:true,position:'top',formatter:v=>v.value.toFixed(0)}}
+    ]
+  });
+}
+
+// ── SEC 7 charts ──────────────────────────────────────────────────────
+function initSec7(){
+  echarts.init(document.getElementById('ch_heatmap')).setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    legend:{data:['Biscoe','Dream','Torgersen'],top:4},
+    grid:{top:36,bottom:30,left:50,right:12},
+    xAxis:{type:'category',data:SP},
+    yAxis:{type:'value',name:'Count'},
+    series:[
+      {name:'Biscoe',    type:'bar',stack:'total',data:[44,0,124], itemStyle:{color:'#7c5cd8'}},
+      {name:'Dream',     type:'bar',stack:'total',data:[56,68,0],  itemStyle:{color:'#f59e0b'}},
+      {name:'Torgersen', type:'bar',stack:'total',data:[52,0,0],   itemStyle:{color:'#06b6d4'}}
+    ]
+  });
+}
+
+// Boot — init sec 0 (no charts) right away; sec 1 is first chart section
+// Nothing to init for sec 0 — it has no ECharts elements
+</script>
+</body>
+</html>

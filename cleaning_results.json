@@ -1,0 +1,22 @@
+{
+  "shape_before": [
+    344,
+    19
+  ],
+  "duplicates": 0,
+  "issues": [
+    {
+      "issue": "Dirty Sex value (\".\")",
+      "column": "Sex",
+      "before": "1 row(s) with value \".\" \u2014 not a valid sex label",
+      "action": "Replace \".\" with NaN (treat as unknown/missing)",
+      "after": "Sex column now has only MALE, FEMALE, or NaN",
+      "rows_affected": 1
+    },
+    {
+      "issue": "Missing values in Culmen Length (mm)",
+      "column": "Culmen Length (mm)",
+      "before": "2 null values (0.6%)",
+      "action": "Retained as NaN \u2014 excluded row-wise per analysis (dropna strategy)",
+      "after": "No imputation applied; 342 valid rows available",
+      "rows_affected": 
